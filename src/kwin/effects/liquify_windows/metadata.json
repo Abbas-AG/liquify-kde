@@ -1,0 +1,23 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Abbas-AG"
+            }
+        ],
+        "Category": "Window Open/Close Animation",
+        "Description": "Windows open like a drop of glass settling into place, with a soft jelly wobble, and close with a breath in",
+        "EnabledByDefault": false,
+        "Icon": "preferences-system-windows-effect-scale",
+        "Id": "liquify_windows",
+        "License": "GPL-3.0-or-later",
+        "Name": "Liquify Windows",
+        "Version": "1.0.0",
+        "Website": "https://github.com/Abbas-AG/liquify-kde"
+    },
+    "X-KDE-ConfigModule": "kcm_kwin4_genericscripted",
+    "X-KDE-Ordering": 60,
+    "X-Plasma-API": "javascript",
+    "X-KWin-Exclusive-Category": "toplevel-open-close-animation"
+}

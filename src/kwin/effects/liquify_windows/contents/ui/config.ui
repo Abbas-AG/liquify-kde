@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>liquify_windowsConfig</class>
+ <widget class="QWidget" name="liquify_windowsConfig">
+  <layout class="QFormLayout" name="formLayout">
+   <item row="0" column="0">
+    <widget class="QLabel" name="label_Speed">
+     <property name="text"><string>Speed:</string></property>
+    </widget>
+   </item>
+   <item row="0" column="1">
+    <widget class="QDoubleSpinBox" name="kcfg_Speed">
+     <property name="toolTip"><string>Duration multiplier: higher is slower</string></property>
+     <property name="decimals"><number>2</number></property>
+     <property name="minimum"><double>0.25</double></property>
+     <property name="maximum"><double>3.0</double></property>
+     <property name="singleStep"><double>0.05</double></property>
+     <property name="value"><double>1.0</double></property>
+    </widget>
+   </item>
+   <item row="1" column="0">
+    <widget class="QLabel" name="label_Jelly">
+     <property name="text"><string>Jelly:</string></property>
+    </widget>
+   </item>
+   <item row="1" column="1">
+    <widget class="QDoubleSpinBox" name="kcfg_Jelly">
+     <property name="toolTip"><string>How much windows wobble as they settle (0 = none)</string></property>
+     <property name="decimals"><number>2</number></property>
+     <property name="minimum"><double>0.0</double></property>
+     <property name="maximum"><double>2.0</double></property>
+     <property name="singleStep"><double>0.05</double></property>
+     <property name="value"><double>1.0</double></property>
+    </widget>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

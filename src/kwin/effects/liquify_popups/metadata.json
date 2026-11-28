@@ -1,0 +1,22 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Abbas-AG"
+            }
+        ],
+        "Category": "Appearance",
+        "Description": "Menus and tooltips pop open from where they come from, with a small spring",
+        "EnabledByDefault": false,
+        "Icon": "preferences-system-windows-effect-scale",
+        "Id": "liquify_popups",
+        "License": "GPL-3.0-or-later",
+        "Name": "Liquify Popups",
+        "Version": "1.0.0",
+        "Website": "https://github.com/Abbas-AG/liquify-kde"
+    },
+    "X-KDE-ConfigModule": "kcm_kwin4_genericscripted",
+    "X-KDE-Ordering": 60,
+    "X-Plasma-API": "javascript"
+}

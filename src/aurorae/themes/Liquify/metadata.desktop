@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Liquify
+Comment=Glass titlebar with bead buttons, from the Liquify music player
+X-KDE-PluginInfo-Author=Abbas-AG
+X-KDE-PluginInfo-Name=Liquify
+X-KDE-PluginInfo-Version=1.0.0
+X-KDE-PluginInfo-Website=https://github.com/Abbas-AG/liquify-kde
+X-KDE-PluginInfo-License=GPL-3.0-or-later
+X-KDE-PluginInfo-EnabledByDefault=true

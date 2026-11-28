@@ -1,0 +1,18 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Abbas-AG"
+            }
+        ],
+        "Category": "",
+        "Description": "Liquid glass for Plasma: frosted surfaces, soft light and springy motion, from the Liquify music player.",
+        "EnabledByDefault": true,
+        "Id": "Liquify",
+        "License": "GPL-3.0-or-later",
+        "Name": "Liquify",
+        "Version": "1.0.0",
+        "Website": "https://github.com/Abbas-AG/liquify-kde"
+    },
+    "X-Plasma-API": "5.0"
+}

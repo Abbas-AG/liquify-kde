@@ -1,0 +1,17 @@
+[Wallpaper]
+defaultWallpaperTheme=Liquify
+defaultFileSuffix=.png
+defaultWidth=3840
+defaultHeight=2160
+
+[AdaptiveTransparency]
+enabled=true
+
+[BlurBehindEffect]
+enabled=true
+
+[ContrastEffect]
+enabled=true
+contrast=1.0
+intensity=0.62
+saturation=1.7

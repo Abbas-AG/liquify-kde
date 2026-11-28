@@ -1,0 +1,23 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Abbas-AG"
+            }
+        ],
+        "Category": "Appearance",
+        "Description": "Windows pour into their task manager icon and spring back out of it",
+        "EnabledByDefault": false,
+        "Icon": "preferences-system-windows-effect-scale",
+        "Id": "liquify_minimize",
+        "License": "GPL-3.0-or-later",
+        "Name": "Liquify Minimize",
+        "Version": "1.0.0",
+        "Website": "https://github.com/Abbas-AG/liquify-kde"
+    },
+    "X-KDE-ConfigModule": "kcm_kwin4_genericscripted",
+    "X-KDE-Ordering": 60,
+    "X-Plasma-API": "javascript",
+    "X-KWin-Exclusive-Category": "minimize"
+}
