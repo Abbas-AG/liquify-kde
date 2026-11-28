@@ -3,7 +3,7 @@ app read as one material."""
 
 ID = "Liquify"
 NAME = "Liquify"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 AUTHOR = "Abbas-AG"
 WEBSITE = "https://github.com/Abbas-AG/liquify-kde"
 DESCRIPTION = "Liquid glass for Plasma: frosted surfaces, soft light and springy motion, from the Liquify music player."
@@ -26,23 +26,26 @@ GLASS_SOLID = (25, 27, 43)
 
 
 def rim(k=1.0):
-    """The specular edge: bright along the top, faint along the bottom."""
-    return ((WHITE, min(1.0, 0.16 * k)), (WHITE, min(1.0, 0.05 * k)))
+    """The specular edge, iOS-style: bright along the top, catching light
+    again along the bottom, dimmer down the sides."""
+    return ((WHITE, min(1.0, 0.24 * k)), (WHITE, min(1.0, 0.11 * k)))
 
 
 RIM = rim()
-SHEEN = (WHITE, 0.045)
+SHEEN = (WHITE, 0.05)          # gloss fading down from the top edge
+GLOW = (WHITE, 0.035)          # light gathering toward the bottom edge (lensing)
 
-# contrast, intensity, saturation of the backdrop under glass
-CONTRAST = (1.0, 0.62, 1.7)
+# contrast, intensity, saturation of the backdrop under glass: clearer and
+# more vivid than a frosted pane, darkened just enough to keep text legible
+CONTRAST = (1.05, 0.72, 1.9)
 
 # surfaces: border (cell) size, corner radius, content margin, fill alpha with
 # and without blur, shadow (blur, dy, alpha)
 SURFACES = {
-    "dialog": dict(border=16, radius=14, margin=8, alpha=0.94, alpha_blur=0.56, shadow=(24, 8, 0.38)),
-    "panel": dict(border=16, radius=16, margin=4, alpha=0.92, alpha_blur=0.46, shadow=(20, 6, 0.30)),
-    "tooltip": dict(border=12, radius=10, margin=8, alpha=0.95, alpha_blur=0.66, shadow=(16, 4, 0.32)),
-    "widget": dict(border=20, radius=18, margin=12, alpha=0.90, alpha_blur=0.50, shadow=None),
+    "dialog": dict(border=16, radius=14, margin=8, alpha=0.94, alpha_blur=0.40, shadow=(24, 8, 0.36)),
+    "panel": dict(border=16, radius=16, margin=4, alpha=0.92, alpha_blur=0.30, shadow=(20, 6, 0.28)),
+    "tooltip": dict(border=12, radius=10, margin=8, alpha=0.95, alpha_blur=0.52, shadow=(16, 4, 0.30)),
+    "widget": dict(border=20, radius=18, margin=12, alpha=0.90, alpha_blur=0.38, shadow=None),
 }
 
 

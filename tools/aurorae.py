@@ -12,9 +12,9 @@ from svg import shape_in_cell
 import tokens as T
 
 # layout (logical px; multiples of 4 where it matters for 125 % scaling)
-PAD_L = PAD_R = 32          # shadow reach
-PAD_T, PAD_B = 24, 40       # shadow is 8 px lower
-SH_BLUR, SH_DY = 32, 8
+PAD_L = PAD_R = 24          # shadow reach: a tight, soft halo
+PAD_T, PAD_B = 20, 28       # shadow is 4 px lower
+SH_BLUR, SH_DY = 24, 4
 RADIUS = 12
 TITLE = 32                  # edge 6 + 20 + 6
 BORDER = 1
@@ -22,8 +22,8 @@ BTN = 16
 
 HEADER = (28, 30, 47)
 HEADER_INACTIVE = (25, 27, 43)
-EDGE = (52, 55, 76)             # 1 px side/bottom border, a hairline of light
-EDGE_INACTIVE = (40, 42, 60)
+EDGE = (36, 38, 57)             # 1 px side/bottom resize edge: a barely-there hairline
+EDGE_INACTIVE = (31, 33, 50)
 
 
 def decoration(svg: Svg, prefix, ox, oy, active, maximized=False):
@@ -32,7 +32,7 @@ def decoration(svg: Svg, prefix, ox, oy, active, maximized=False):
     head = HEADER if active else HEADER_INACTIVE
     edge = EDGE if active else EDGE_INACTIVE
     rim_a = 0.13 if active else 0.06
-    sh_a = 0.42 if active else 0.24
+    sh_a = 0.36 if active else 0.20
     if maximized:
         # no corners, no shadow: a flat strip the height of the titlebar
         L = T_ = 4

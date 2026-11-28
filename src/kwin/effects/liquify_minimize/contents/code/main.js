@@ -10,6 +10,9 @@
     running flight round from where it is, so fast clicks on a task never
     jump. KWin reports `animationEnded` once per finished animation (not on
     cancel), so each window keeps a count of what is still running.
+
+    Kept light on purpose: transforms and opacity only (no forced blur, which
+    would re-blur a large moving window every frame), and short flights.
 */
 "use strict";
 
@@ -28,9 +31,9 @@ class LiquifyMinimize {
         const speed = Math.max(0.25, Math.min(3, effect.readConfig("Speed", 1.0)));
         this.jelly = Math.max(0, Math.min(2, effect.readConfig("Jelly", 1.0)));
         this.enabled = animationTime(100) > 0;
-        this.minTime = Math.round(330 * speed);
-        this.restoreTime = Math.round(400 * speed);
-        this.settleTime = Math.round(560 * speed);
+        this.minTime = Math.round(260 * speed);
+        this.restoreTime = Math.round(300 * speed);
+        this.settleTime = Math.round(420 * speed);
     }
 
     watch(w) {
@@ -115,7 +118,6 @@ class LiquifyMinimize {
             return;
         }
         this.stop(w);
-        w.setData(Effect.WindowForceBlurRole, true);
         const f = this.flight(w);
         w.liquifyFlight = {
             kind: "minimize",
@@ -143,18 +145,17 @@ class LiquifyMinimize {
             return;
         }
         this.stop(w);
-        w.setData(Effect.WindowForceBlurRole, true);
         const f = this.flight(w);
         w.liquifyFlight = {
             kind: "restore",
             ids: this.started(w, animate({
                 window: w,
                 duration: this.restoreTime,
-                curve: QEasingCurve.OutQuint,
+                curve: QEasingCurve.OutCubic,
                 keepAlive: false,
                 animations: [
-                    { type: Effect.Size, from: f.icon.size, to: f.window.size, curve: QEasingCurve.OutQuart },
-                    { type: Effect.Translation, from: f.icon.move, to: f.window.move, curve: QEasingCurve.OutQuint },
+                    { type: Effect.Size, from: f.icon.size, to: f.window.size, curve: QEasingCurve.OutCubic },
+                    { type: Effect.Translation, from: f.icon.move, to: f.window.move, curve: QEasingCurve.OutCubic },
                     { type: Effect.Scale, from: { value1: 0.88, value2: 1.08 }, to: { value1: 1, value2: 1 }, curve: QEasingCurve.OutCubic },
                     { type: Effect.Opacity, from: 0, to: 1, curve: QEasingCurve.OutCubic, duration: Math.round(this.restoreTime * 0.45) },
                 ],
@@ -166,11 +167,11 @@ class LiquifyMinimize {
                 ids: this.started(w, animate({
                     window: w,
                     duration: this.settleTime,
-                    delay: Math.round(this.restoreTime * 0.55),
+                    delay: Math.round(this.restoreTime * 0.7),
                     curve: QEasingCurve.OutElastic,
                     keepAlive: false,
                     animations: [
-                        { type: Effect.Scale, from: { value1: 1 + 0.012 * this.jelly, value2: 1 - 0.014 * this.jelly }, to: { value1: 1, value2: 1 } },
+                        { type: Effect.Scale, from: { value1: 1 + 0.009 * this.jelly, value2: 1 - 0.011 * this.jelly }, to: { value1: 1, value2: 1 } },
                     ],
                 })),
             };
@@ -185,7 +186,6 @@ class LiquifyMinimize {
         if (w.liquifyMinCount === 0) {
             w.liquifyFlight = null;
             w.liquifySettle = null;
-            w.setData(Effect.WindowForceBlurRole, null);
         }
     }
 }

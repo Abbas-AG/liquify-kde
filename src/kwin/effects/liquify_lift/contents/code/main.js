@@ -1,7 +1,7 @@
 /*
     Liquify Lift: grab a window by its titlebar and it lifts off the desktop
-    (a touch smaller and lighter, as if picked up); let go and it drops back
-    and rings like jelly. Works alongside Wobbly Windows.
+    (a touch smaller, as if picked up; it stays fully opaque); let go and it
+    drops back and rings like jelly. Works alongside Wobbly Windows.
 
     SPDX-FileCopyrightText: 2026 Abbas-AG
     SPDX-License-Identifier: GPL-3.0-or-later
@@ -55,7 +55,6 @@ class LiquifyLift {
             curve: QEasingCurve.OutCubic,
             animations: [
                 { type: Effect.Scale, to: 1 - 0.018 * k },
-                { type: Effect.Opacity, to: 1 - 0.06 * k },
             ],
         }));
     }

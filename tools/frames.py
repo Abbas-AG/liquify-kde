@@ -27,7 +27,7 @@ def eid(prefix, name):
 
 
 def frame(svg: Svg, prefix, ox, oy, L, T, R=None, B=None, C=16, inset=0.0, r=8.0,
-          fill=None, rim=None, rim_w=1.0, sheen=None, ring=None, ring_w=1.5, extra=None,
+          fill=None, rim=None, rim_w=1.0, sheen=None, glow=None, ring=None, ring_w=1.5, extra=None,
           margins=None, cells=CELLS):
     """One FrameSvg prefix.
 
@@ -53,6 +53,9 @@ def frame(svg: Svg, prefix, ox, oy, L, T, R=None, B=None, C=16, inset=0.0, r=8.0
         if sheen and body and name.startswith("top"):
             c, a = sheen
             parts.append(f'<path d="{body}" {svg.vgrad([(0, c, a), (1, c, 0)])}/>')
+        if glow and body and name.startswith("bottom"):
+            c, a = glow
+            parts.append(f'<path d="{body}" {svg.vgrad([(0, c, 0), (1, c, a)])}/>')
         for spec, w in ((rim, rim_w), (ring and (ring, ring), ring_w)):
             if not spec or not body:
                 continue

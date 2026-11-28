@@ -40,6 +40,8 @@ PARTS=(
   "kwin/effects/liquify_minimize"
   "kwin/effects/liquify_popups"
   "kwin/effects/liquify_lift"
+  "kwin/effects/liquify_maximize"
+  "kwin/effects/liquify_focus"
   "wallpapers/Liquify"
   "konsole/Liquify.colorscheme"
 )
@@ -87,13 +89,21 @@ KEYS=(
   "kwinrc|Plugins|liquify_minimizeEnabled"
   "kwinrc|Plugins|liquify_popupsEnabled"
   "kwinrc|Plugins|liquify_liftEnabled"
+  "kwinrc|Plugins|liquify_maximizeEnabled"
+  "kwinrc|Plugins|liquify_focusEnabled"
   "kwinrc|Plugins|scaleEnabled"
   "kwinrc|Plugins|fadeEnabled"
   "kwinrc|Plugins|glideEnabled"
   "kwinrc|Plugins|squashEnabled"
   "kwinrc|Plugins|magiclampEnabled"
   "kwinrc|Plugins|fadingpopupsEnabled"
+  "kwinrc|Plugins|maximizeEnabled"
   "kwinrc|Plugins|blurEnabled"
+  "kwinrc|Effect-wobblywindows|AdvancedMode"
+  "kwinrc|Effect-wobblywindows|Stiffness"
+  "kwinrc|Effect-wobblywindows|Drag"
+  "kwinrc|Effect-wobblywindows|MoveFactor"
+  "kwinrc|Effect-wobblywindows|ResizeWobble"
   "breezerc|Style|MenuOpacity"
 )
 
@@ -110,20 +120,23 @@ write_key() {  # file group key value  ($UNSET deletes the key)
 }
 
 save_previous() {
-  if [ -f "$BACKUP" ]; then
-    say "Keeping your original settings from the first --apply ($BACKUP)"
-    return
-  fi
   mkdir -p "$STATE"
-  {
-    echo "colorscheme=$(read_key kdeglobals General ColorScheme)"
-    echo "desktoptheme=$(read_key plasmarc Theme name)"
-    for k in "${KEYS[@]}"; do
-      IFS='|' read -r f g key <<< "$k"
-      printf '%s|%s|%s=%s\n' "$f" "$g" "$key" "$(read_key "$f" "$g" "$key")"
-    done
-  } > "$BACKUP"
-  say "Saved your current settings to $BACKUP"
+  if [ ! -f "$BACKUP" ]; then
+    {
+      echo "colorscheme=$(read_key kdeglobals General ColorScheme)"
+      echo "desktoptheme=$(read_key plasmarc Theme name)"
+    } > "$BACKUP"
+    say "Saving your current settings to $BACKUP"
+  else
+    say "Keeping your original settings from the first --apply ($BACKUP)"
+  fi
+  # add any key this version touches that the backup doesn't have yet; an
+  # earlier version never changed those, so their current value is still yours
+  local k f g key
+  for k in "${KEYS[@]}"; do
+    IFS='|' read -r f g key <<< "$k"
+    grep -q "^$f|$g|$key=" "$BACKUP" || printf '%s|%s|%s=%s\n' "$f" "$g" "$key" "$(read_key "$f" "$g" "$key")" >> "$BACKUP"
+  done
 }
 
 kwin_effects() { # method args...  (org.kde.kwin.Effects on the running KWin)
@@ -159,7 +172,7 @@ live_swap() { # liquify-id replaced-id...
 
 # KWin's own defaults for the effects --apply switches
 effect_default() {
-  case "$1" in scale|squash|fadingpopups|blur) echo true ;; *) echo false ;; esac
+  case "$1" in scale|squash|fadingpopups|maximize|blur) echo true ;; *) echo false ;; esac
 }
 
 reload_kwin() {
@@ -193,15 +206,23 @@ apply() {
 
   # motion: Liquify's effects in, the ones they replace out (KWin only
   # enforces "one open/close effect" in System Settings, not in the file)
-  for e in liquify_windows liquify_minimize liquify_popups liquify_lift blur; do
+  for e in liquify_windows liquify_minimize liquify_popups liquify_lift liquify_maximize liquify_focus blur; do
     kwriteconfig6 --file kwinrc --group Plugins --key "${e}Enabled" true
   done
-  for e in scale fade glide squash magiclamp fadingpopups; do
+  for e in scale fade glide squash magiclamp fadingpopups maximize; do
     kwriteconfig6 --file kwinrc --group Plugins --key "${e}Enabled" false
   done
 
+  # Wobbly Windows, if you use it: jelly that keeps up with the pointer
+  # (stiffer springs, a little less drag) and no wobble while resizing
+  kwriteconfig6 --file kwinrc --group Effect-wobblywindows --key AdvancedMode true
+  kwriteconfig6 --file kwinrc --group Effect-wobblywindows --key Stiffness 24
+  kwriteconfig6 --file kwinrc --group Effect-wobblywindows --key Drag 76
+  kwriteconfig6 --file kwinrc --group Effect-wobblywindows --key MoveFactor 10
+  kwriteconfig6 --file kwinrc --group Effect-wobblywindows --key ResizeWobble false
+
   # frosted app menus (Breeze widget style draws them translucent, KWin blurs)
-  kwriteconfig6 --file breezerc --group Style --key MenuOpacity 88
+  kwriteconfig6 --file breezerc --group Style --key MenuOpacity 72
 
   reload_kwin
   # Switch the running session over. KWin only discovers newly installed
@@ -213,6 +234,9 @@ apply() {
   live_swap liquify_minimize squash magiclamp || pending=1
   live_swap liquify_popups fadingpopups || pending=1
   live_swap liquify_lift || pending=1
+  live_swap liquify_maximize maximize || pending=1
+  live_swap liquify_focus || pending=1
+  kwin_effects reconfigureEffect wobblywindows >/dev/null
   say "Liquify is on. Apps started before now pick up the frosted menus when you reopen them;"
   say "the login splash shows from your next login. Undo any time with: ./install.sh --revert"
   if [ "$pending" = 1 ]; then
@@ -251,13 +275,16 @@ revert() {
     plasma-apply-desktoptheme default >/dev/null 2>&1 || true
   fi
   reload_kwin
-  for e in liquify_windows liquify_minimize liquify_popups liquify_lift; do sync_effect "$e" false; done
-  for e in scale fade glide squash magiclamp fadingpopups blur; do
+  for e in liquify_windows liquify_minimize liquify_popups liquify_lift liquify_maximize liquify_focus; do
+    sync_effect "$e" false
+  done
+  for e in scale fade glide squash magiclamp fadingpopups maximize blur; do
     local v
     v=$(read_key kwinrc Plugins "${e}Enabled")
     [ "$v" = "$UNSET" ] && v=$(effect_default "$e")
     sync_effect "$e" "$v"
   done
+  kwin_effects reconfigureEffect wobblywindows >/dev/null
   rm -f "$BACKUP"
   say "Your previous look and effects are back."
 }

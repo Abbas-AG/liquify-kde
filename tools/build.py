@@ -33,7 +33,7 @@ def surface(fill_alpha, kind, with_shadow=True):
     s = Svg()
     b, r, m = spec["border"], spec["radius"], spec["margin"]
     fill = (spec.get("tint", T.GLASS), fill_alpha)
-    w, h = frame(s, "", 0, 0, b, b, C=16, r=r, fill=fill, rim=T.RIM, sheen=T.SHEEN, margins=(m, m, m, m))
+    w, h = frame(s, "", 0, 0, b, b, C=16, r=r, fill=fill, rim=T.RIM, sheen=T.SHEEN, glow=T.GLOW, margins=(m, m, m, m))
     # (FrameSvg reads the unprefixed hint-*-margin as the content margins)
     mask(s, "mask", w + 40, 0, b, b, C=16, r=r)
     if kind == "panel":
@@ -61,11 +61,11 @@ def plasma_surfaces():
 TASK_STATES = {
     # state: (fill alpha, rim scale, indicator (color, alpha) or None, tint)
     "normal": (0.0, 0.0, (T.ACCENT, 0.55), T.WHITE),
-    "normal-hover": (0.08, 0.8, (T.ACCENT, 0.75), T.WHITE),
-    "launcher-hover": (0.08, 0.8, None, T.WHITE),
-    "hover": (0.08, 0.8, None, T.WHITE),
-    "focus": (0.13, 1.0, (T.ACCENT, 1.0), T.WHITE),
-    "focus-hover": (0.17, 1.15, (T.ACCENT, 1.0), T.WHITE),
+    "normal-hover": (0.07, 0.8, (T.ACCENT, 0.75), T.WHITE),
+    "launcher-hover": (0.07, 0.8, None, T.WHITE),
+    "hover": (0.07, 0.8, None, T.WHITE),
+    "focus": (0.11, 1.0, (T.ACCENT, 1.0), T.WHITE),
+    "focus-hover": (0.15, 1.15, (T.ACCENT, 1.0), T.WHITE),
     "minimized": (0.0, 0.0, (T.WHITE, 0.32), T.WHITE),
     "minimized-hover": (0.08, 0.8, (T.WHITE, 0.5), T.WHITE),
     "attention": (0.20, 1.0, (T.AMBER, 1.0), T.AMBER),
@@ -96,7 +96,7 @@ def tasks():
                 else:
                     d = rect_path(x1 - inset - t, y0, x1 - inset, y1)
                 return f'<path d="{d}" {svg.solid(*ind)}/>'
-            rim = ((T.WHITE, T.RIM[0][1] * rim_k), (T.WHITE, T.RIM[1][1] * rim_k)) if rim_k else None
+            rim = T.rim(rim_k * 0.75) if rim_k else None
             fill = (tint, fa) if fa else None
             prefix = loc + state
             w, h = frame(s, prefix, x, y, b, b, C=C, inset=inset, r=r, fill=fill, rim=rim, extra=indicator,

@@ -1,0 +1,22 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Abbas-AG"
+            }
+        ],
+        "Category": "Focus",
+        "Description": "The window you switch to catches the light and gives softly, like tapping liquid glass",
+        "EnabledByDefault": false,
+        "Icon": "preferences-system-windows-effect-scale",
+        "Id": "liquify_focus",
+        "License": "GPL-3.0-or-later",
+        "Name": "Liquify Focus",
+        "Version": "1.1.0",
+        "Website": "https://github.com/Abbas-AG/liquify-kde"
+    },
+    "X-KDE-ConfigModule": "kcm_kwin4_genericscripted",
+    "X-KDE-Ordering": 60,
+    "X-Plasma-API": "javascript"
+}

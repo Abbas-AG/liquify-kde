@@ -1,6 +1,6 @@
 # Liquify for KDE Plasma
 
-Liquid glass for Plasma 6: frosted surfaces, soft light on every edge and springy, jelly-like motion. It's the look and feel of the [Liquify](https://github.com/Abbas-AG/liquify) music player, applied to the whole desktop.
+Liquid glass for Plasma 6: clear, vivid glass that catches light along its edges, and springy, jelly-like motion. It's the look and feel of the [Liquify](https://github.com/Abbas-AG/liquify) music player, applied to the whole desktop.
 
 ![Liquify desktop](docs/screenshots/desktop.png)
 
@@ -8,10 +8,10 @@ Liquid glass for Plasma 6: frosted surfaces, soft light on every edge and spring
 
 | Part | What you get |
 | --- | --- |
-| **Plasma Style** | A floating glass capsule panel, frosted popups and tooltips with a specular rim and soft drop shadow. Glass pills behind running and focused apps, with a periwinkle indicator. Glass-pill tabs, slim sliders, bead switches. The backdrop under the glass is darkened and saturated by KWin, the way Liquify's material is. |
-| **Window decoration** | An Aurorae theme drawn by KWin's native Aurorae renderer. The titlebar flows straight into the app's toolbar, with a thin lit rim along its top edge. The buttons are glass beads that light up on the active window and show their symbol on hover. |
+| **Plasma Style** | A floating glass capsule panel, and popups and tooltips in clear, iOS-style glass: the backdrop shows through, blurred and vivid, and light catches the top and bottom edges. Glass pills behind running and focused apps, with a periwinkle indicator. Glass-pill tabs, slim sliders, bead switches. KWin darkens and saturates the backdrop under the glass just enough to keep text legible, the way Liquify's material does. |
+| **Window decoration** | An Aurorae theme drawn by KWin's native Aurorae renderer. The titlebar flows straight into the app's toolbar, with a thin lit rim along its top edge, a barely-there hairline edge and a tight, soft shadow. The buttons are glass beads that light up on the active window and show their symbol on hover. |
 | **Colour scheme** | Liquify's deep navy with its periwinkle accent, for every Qt and KDE app. |
-| **Animations** | Four KWin effects (see below). |
+| **Animations** | Six KWin effects (see below). |
 | **Extras** | An animated login splash, a translucent Konsole colour scheme (pick *Liquify* under Konsole → Edit Current Profile → Appearance), and a wallpaper in 16:9, 21:9 (ultrawide) and portrait sizes. |
 
 ![Launcher](docs/screenshots/launcher.png)
@@ -23,9 +23,11 @@ Liquid glass for Plasma 6: frosted surfaces, soft light on every edge and spring
 | **Liquify Windows** | A window rises into place with a soft overshoot, a little taller than wide, then settles with a fading jelly wobble. Closing draws in a breath, then shrinks away and sinks. |
 | **Liquify Minimize** | The window pours into its task manager icon, stretching as it goes, and springs back out of it when restored. Click a task again mid-flight and the animation turns round from where it is. |
 | **Liquify Popups** | Menus unfold from the side they were opened from (upwards from a bottom panel) with a small spring. Tooltips bloom in, and everything closes with a quick fade. |
-| **Liquify Lift** | Grab a window and it lifts off the desktop. Let go and it drops back and rings like jelly. It works alongside Wobbly Windows. |
+| **Liquify Maximize** | Maximizing morphs the window to its new size, cross-fading old contents into new, then it settles like a liquid finding its level. |
+| **Liquify Focus** | The window you switch to catches the light and gives softly, like tapping glass. It stays quiet for windows that are opening or coming back from minimized. |
+| **Liquify Lift** | Grab a window and it lifts off the desktop, staying fully solid. Let go and it drops back and rings like jelly. It works alongside Wobbly Windows. |
 
-Each effect has its own settings (**Speed**, and **Jelly** or **Lift** amount) in *System Settings → Window Management → Desktop Effects*.
+Each effect has its own settings (**Speed**, and a **Jelly**, **Lift** or **Amount** strength) in *System Settings → Window Management → Desktop Effects*.
 
 ![Splash](docs/screenshots/splash.png)
 
@@ -33,6 +35,8 @@ Each effect has its own settings (**Speed**, and **Jelly** or **Lift** amount) i
 
 - **Nothing runs at idle.** The effects use KWin's own animation engine: the script only starts an animation when something happens, and the compositor draws it on the GPU. Liquify adds no processes and no Kvantum.
 - **Nothing is ever left half-animated.** Every animation layer ends exactly at rest, and a new animation cancels the old one first. A test that opened, minimised, restored, minimised-restored-minimised in quick succession and closed a window left it pixel-identical to the start.
+- **Light on the GPU.** Minimize, restore and maximize move the window with transforms only: there's no forced re-blur of a large window every frame.
+- **Dragging stays solid.** A browser tab torn off into its own window, or any window being dragged, is never faded or offset.
 - **Games are left alone.** Fullscreen windows are never animated.
 - **The global setting still applies.** Setting *Animation speed* to *Instant* turns the effects off. Otherwise they keep their own timing (with a Speed setting each) so the springs keep their shape.
 - **Crisp at any scale.** Every slice of the Plasma Style sits on a 4 px grid, so at 125 % and 150 % scaling the panel and popups have no seams.
@@ -56,7 +60,7 @@ cd liquify-kde
 | Command | Does |
 | --- | --- |
 | `./install.sh` | Installs the theme into `~/.local/share` (no root). Nothing changes until you pick it in System Settings. |
-| `./install.sh --apply` | Installs it and switches your desktop to Liquify: colours, Plasma Style, window decoration, splash, frosted menus and the four effects. |
+| `./install.sh --apply` | Installs it and switches your desktop to Liquify: colours, Plasma Style, window decoration, splash, frosted menus and the six effects. If you use Wobbly Windows, it also tunes them to keep up with the pointer (stiffer springs, no wobble while resizing). |
 | `./install.sh --revert` | Puts back exactly what `--apply` changed, setting by setting. Your other settings are left alone. |
 | `./install.sh --uninstall` | Reverts, then removes the theme files. |
 

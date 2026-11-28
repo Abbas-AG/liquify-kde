@@ -12,6 +12,6 @@ enabled=true
 
 [ContrastEffect]
 enabled=true
-contrast=1.0
-intensity=0.62
-saturation=1.7
+contrast=1.05
+intensity=0.72
+saturation=1.9

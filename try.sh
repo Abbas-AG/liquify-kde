@@ -65,7 +65,7 @@ LookAndFeelPackage=io.github.abbas_ag.liquify
 Theme=$ICONS
 EOF
 printf '[Theme]\nname=Liquify\n' > "$C/plasmarc"
-printf '[Style]\nMenuOpacity=88\n' > "$C/breezerc"
+printf '[Style]\nMenuOpacity=72\n' > "$C/breezerc"
 printf '[Desktop Entry]\nDefaultProfile=Liquify.profile\n' > "$C/konsolerc"
 cat > "$C/kwinrc" <<EOF
 [Plugins]
@@ -74,10 +74,20 @@ liquify_windowsEnabled=true
 liquify_minimizeEnabled=true
 liquify_popupsEnabled=true
 liquify_liftEnabled=true
+liquify_maximizeEnabled=true
+liquify_focusEnabled=true
 wobblywindowsEnabled=true
 scaleEnabled=false
 squashEnabled=false
 fadingpopupsEnabled=false
+maximizeEnabled=false
+
+[Effect-wobblywindows]
+AdvancedMode=true
+Stiffness=24
+Drag=76
+MoveFactor=10
+ResizeWobble=false
 
 [org.kde.kdecoration2]
 library=org.kde.kwin.aurorae.v2

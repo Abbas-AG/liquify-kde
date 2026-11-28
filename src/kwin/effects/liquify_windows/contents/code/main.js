@@ -27,7 +27,26 @@ class LiquifyWindows {
         effects.windowAdded.connect(this.onWindowAdded.bind(this));
         effects.windowClosed.connect(this.onWindowClosed.bind(this));
         effects.windowDataChanged.connect(this.onWindowDataChanged.bind(this));
+        for (const w of effects.stackingOrder) {
+            this.watch(w);
+        }
         this.loadConfig();
+    }
+
+    // A window that is being dragged as it appears is a browser tab torn
+    // off into its own window (or a dock being undocked): it must stay solid
+    // and glued to the pointer, so any opening animation on it stops at once.
+    watch(w) {
+        if (w.liquifyWinWatched) {
+            return;
+        }
+        w.liquifyWinWatched = true;
+        w.windowStartUserMovedResized.connect(() => {
+            if (w.liquifyCount > 0 && !w.deleted) {
+                this.stop(w);
+                this.forceBlur(w, false);
+            }
+        });
     }
 
     loadConfig() {
@@ -86,8 +105,12 @@ class LiquifyWindows {
     }
 
     onWindowAdded(w) {
+        this.watch(w);
         if (!this.enabled || effects.hasActiveFullScreenEffect || !LiquifyWindows.wanted(w) || !w.visible) {
             return;
+        }
+        if (w.move || w.resize) {
+            return;   // born mid-drag (a torn-off tab): no fade, no offset
         }
         if (effect.isGrabbed(w, Effect.WindowAddedGrabRole)) {
             return;
@@ -125,6 +148,9 @@ class LiquifyWindows {
         }
         if (!w.visible || w.skipsCloseAnimation || effect.isGrabbed(w, Effect.WindowClosedGrabRole)) {
             return;
+        }
+        if (w.move || w.resize) {
+            return;   // a dragged tab dropped back into its window: just go
         }
         this.stop(w);
         this.forceBlur(w, true);
