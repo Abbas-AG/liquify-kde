@@ -6,9 +6,10 @@
     SPDX-FileCopyrightText: 2026 Abbas-AG
     SPDX-License-Identifier: GPL-3.0-or-later
 
-    The lift is a held animation (`set`). Letting go turns it round from
-    wherever it got to, so a quick tap never snaps, and the drop wobble is a
-    separate animation that starts and ends at rest.
+    The lift is a held animation (`set`). Letting go replaces it with one
+    elastic drop that starts from wherever the lift had got to (so a quick
+    tap never snaps) and rings out at rest. No delayed animations: in KWin
+    6.8 those distort the timing of whatever else runs on the window.
 */
 "use strict";
 
@@ -49,6 +50,7 @@ class LiquifyLift {
         }
         this.drop(w);
         const k = this.lift;
+        w.liquifyLiftAt = Date.now();
         w.liquifyLift = this.started(w, set({
             window: w,
             duration: this.liftTime,
@@ -63,21 +65,23 @@ class LiquifyLift {
         if (!w.liquifyLift) {
             return;
         }
-        // back down from wherever the lift got to, then terminate at rest
-        // (that ends it, which KWin reports like any finished animation)
-        if (!redirect(w.liquifyLift, Effect.Backward, Effect.TerminateAtSource)) {
-            cancel(w.liquifyLift);
-            w.liquifyLiftCount = Math.max(0, (w.liquifyLiftCount || 0) - w.liquifyLift.length);
-        }
-        w.liquifyLift = null;
+        // where the lift had got to (OutCubic over liftTime)
         const k = this.lift;
+        const p = Math.max(0, Math.min(1, (Date.now() - (w.liquifyLiftAt || 0)) / this.liftTime));
+        const at = 1 - 0.018 * k * (1 - Math.pow(1 - p, 3));
+        cancel(w.liquifyLift);
+        w.liquifyLiftCount = Math.max(0, (w.liquifyLiftCount || 0) - w.liquifyLift.length);
+        w.liquifyLift = null;
+        // big windows settle without ringing past their size
+        const g = w.geometry;
+        const scr = w.screen ? w.screen.geometry : null;
+        const large = !scr || g.width >= scr.width * 0.8 || g.height >= scr.height * 0.85;
         w.liquifyRing = this.started(w, animate({
             window: w,
-            duration: this.ringTime,
-            delay: Math.round(this.dropTime * 0.5),
-            curve: QEasingCurve.OutElastic,
+            duration: large ? this.dropTime : this.ringTime,
+            curve: large ? QEasingCurve.OutCubic : QEasingCurve.OutElastic,
             animations: [
-                { type: Effect.Scale, from: { value1: 1 + 0.010 * k, value2: 1 - 0.012 * k }, to: { value1: 1, value2: 1 } },
+                { type: Effect.Scale, from: { value1: at, value2: at }, to: { value1: 1, value2: 1 } },
             ],
         }));
     }

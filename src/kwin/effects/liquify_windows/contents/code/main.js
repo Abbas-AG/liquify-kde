@@ -118,6 +118,24 @@ class LiquifyWindows {
         this.stop(w);
         this.forceBlur(w, true);
         const j = this.jelly;
+        const g = w.geometry;
+        const scr = w.screen ? w.screen.geometry : null;
+        const large = !scr || g.width >= scr.width * 0.8 || g.height >= scr.height * 0.85;
+        if (large) {
+            // a window filling its screen (a browser opening maximized) grows
+            // in without overshoot: springing past its size would spill it
+            // onto the next monitor
+            this.track(w, animate({
+                window: w,
+                duration: this.openTime,
+                curve: QEasingCurve.OutQuart,
+                animations: [
+                    { type: Effect.Scale, from: { value1: 0.96, value2: 0.95 } },
+                    { type: Effect.Opacity, from: 0, curve: QEasingCurve.OutCubic, duration: Math.round(this.openTime * 0.6) },
+                ],
+            }));
+            return;
+        }
         // rise into place with a soft overshoot (taller than wide: a little stretch)
         this.track(w, animate({
             window: w,
@@ -129,7 +147,8 @@ class LiquifyWindows {
                 { type: Effect.Opacity, from: 0, curve: QEasingCurve.OutCubic, duration: Math.round(this.openTime * 0.6) },
             ],
         }));
-        // then the jelly: a decaying squash-and-stretch around rest
+        // then the jelly: a decaying squash-and-stretch around rest (runs
+        // alongside the rise, never delayed)
         if (j > 0) {
             this.track(w, animate({
                 window: w,

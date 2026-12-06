@@ -68,7 +68,16 @@ def frame(svg: Svg, prefix, ox, oy, L, T, R=None, B=None, C=16, inset=0.0, r=8.0
                 continue
             else:
                 (c0, a0), (c1, a1) = spec
-                paint = svg.vgrad([(0, c0, a0), (1, c1, a1)])
+                if Svg.SCHEME.get(tuple(c0[:3])) or Svg.SCHEME.get(tuple(c1[:3])):
+                    # scheme-coloured (accent) rings can't ride a gradient
+                    paint = svg.solid(c0, (a0 + a1) / 2)
+                elif spec is rim:
+                    # glass: the light runs down from the top edge and fades
+                    # out along the sides, catching again toward the bottom,
+                    # so the pane never reads as outlined
+                    paint = svg.vgrad([(0, c0, a0 * 0.8), (0.45, c0, min(a0, a1) * 0.3), (1, c1, a1 * 0.85)])
+                else:
+                    paint = svg.vgrad([(0, c0, a0), (1, c1, a1)])
             parts.append(f'<path d="{body} {inner}" fill-rule="evenodd" {paint}/>')
         if extra:
             parts.append(extra(svg, name, rects[name]) or "")
@@ -171,7 +180,7 @@ def shadow(svg: Svg, prefix, ox, oy, r, blur, dy, alpha, C=8, color=(0, 0, 0), i
     return ml + W + mr + 30, mt + H + mb
 
 
-def shadow_in_rect(svg: Svg, rect, caster, r, blur, alpha, hole=None, hole_r=0.0, color=(0, 0, 0), n=14):
+def shadow_in_rect(svg: Svg, rect, caster, r, blur, alpha, hole=None, hole_r=0.0, color=(0, 0, 0), n=14, hole_poly=None):
     """Paths painting the shadow of a rounded rect `caster` (x0, y0, x1, y1,
     radius r, falling off over `blur`) inside `rect`, minus the `hole` shape.
 
@@ -186,7 +195,8 @@ def shadow_in_rect(svg: Svg, rect, caster, r, blur, alpha, hole=None, hole_r=0.0
     R = r + blur
     stops = [(0, color, alpha), (r / R, color, alpha)] + [((r + t / n * blur) / R, color, alpha * _profile(t / n)) for t in range(n + 1)]
     lin = [(0, color, alpha)] + [(t / n, color, alpha * _profile(t / n)) for t in range(n + 1)]
-    hole_poly = rrect_poly(*hole, hole_r) if hole else None
+    if hole_poly is None:
+        hole_poly = rrect_poly(*hole, hole_r) if hole else None
     out = []
     for i in range(len(xs) - 1):
         for j in range(len(ys) - 1):

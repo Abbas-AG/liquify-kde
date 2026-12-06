@@ -59,8 +59,9 @@ install_files() {
   done
   mv "$MANIFEST.tmp" "$MANIFEST"
   # KWin and Plasma cache theme SVGs: drop the stale copies of ours
-  rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}"/plasma-svgelements-Liquify* \
-         "${XDG_CACHE_HOME:-$HOME/.cache}"/ksvg-elements-Liquify* 2>/dev/null || true
+  local cache="${XDG_CACHE_HOME:-$HOME/.cache}"
+  rm -rf "$cache"/plasma-svgelements-Liquify* "$cache"/ksvg-elements-Liquify* \
+         "$cache"/plasma_theme_Liquify*.kcache 2>/dev/null || true
   say "Installed to $DATA"
 }
 
@@ -83,6 +84,8 @@ KEYS=(
   "kdeglobals|KDE|LookAndFeelPackage"
   "kwinrc|org.kde.kdecoration2|library"
   "kwinrc|org.kde.kdecoration2|theme"
+  "kwinrc|org.kde.kdecoration2|BorderSize"
+  "kwinrc|org.kde.kdecoration2|BorderSizeAuto"
   "ksplashrc|KSplash|Engine"
   "ksplashrc|KSplash|Theme"
   "kwinrc|Plugins|liquify_windowsEnabled"
@@ -188,6 +191,12 @@ apply() {
   save_previous
 
   plasma-apply-colorscheme Liquify >/dev/null || warn "Couldn't apply the colour scheme"
+  if [ "$(read_key plasmarc Theme name)" = Liquify ]; then
+    # already Liquify: Plasma would keep the old SVGs it has loaded, so hop
+    # to the default style and straight back to load the new ones
+    plasma-apply-desktoptheme default >/dev/null 2>&1 || true
+    sleep 1
+  fi
   plasma-apply-desktoptheme Liquify >/dev/null || warn "Couldn't apply the Plasma Style"
   kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle Breeze
   kwriteconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage "$LNF"
@@ -198,8 +207,20 @@ apply() {
            /usr/lib/x86_64-linux-gnu/qt6/plugins/org.kde.kdecoration3; do
     [ -e "$d/org.kde.kwin.aurorae.v2.so" ] && lib=org.kde.kwin.aurorae.v2
   done
+  if [ "$(read_key kwinrc org.kde.kdecoration2 theme)" = "__aurorae__svg__Liquify" ]; then
+    # already Liquify: Aurorae keeps the old theme layout cached for the
+    # life of KWin, so switch to Breeze for a moment to make it reload
+    kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.breeze
+    kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme Breeze
+    reload_kwin
+    sleep 1
+  fi
   kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library "$lib"
   kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme "__aurorae__svg__Liquify"
+  # no frame round the window (Aurorae v2 takes side borders from this
+  # setting, not the theme): resizing still works from just outside the edge
+  kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key BorderSize None
+  kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key BorderSizeAuto false
 
   kwriteconfig6 --file ksplashrc --group KSplash --key Engine KSplashQML
   kwriteconfig6 --file ksplashrc --group KSplash --key Theme "$LNF"
@@ -229,6 +250,14 @@ apply() {
   # effects at login, so a stock effect is only switched off once the
   # Liquify effect replacing it is really running: never no animation.
   sync_effect blur true
+  # effects that are already running keep their old code until reloaded
+  local e
+  for e in liquify_windows liquify_minimize liquify_popups liquify_lift liquify_maximize liquify_focus; do
+    if [ "$(kwin_effects isEffectLoaded "$e")" = true ]; then
+      kwin_effects unloadEffect "$e" >/dev/null
+      kwin_effects loadEffect "$e" >/dev/null
+    fi
+  done
   local pending=0
   live_swap liquify_windows scale fade glide || pending=1
   live_swap liquify_minimize squash magiclamp || pending=1

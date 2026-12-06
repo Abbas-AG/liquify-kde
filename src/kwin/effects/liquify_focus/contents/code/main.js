@@ -8,7 +8,7 @@
 
     It stays out of the way: not for windows that are just opening or coming
     back from minimized (their own animations play then), not while a window
-    is dragged, never for fullscreen windows.
+    is dragged, not for maximized (or nearly) windows, never for fullscreen.
 */
 "use strict";
 
@@ -52,7 +52,14 @@ class LiquifyFocus {
         if (w.windowClass == "plasmashell plasmashell" || w.windowClass == "plasmashell org.kde.plasmashell") {
             return false;
         }
-        return w.hasDecoration && (w.normalWindow || w.dialog);
+        if (!(w.hasDecoration && (w.normalWindow || w.dialog))) {
+            return false;
+        }
+        // a maximized window would flash the whole screen and pull its
+        // edges in: switching to one stays still
+        const g = w.geometry;
+        const s = w.screen ? w.screen.geometry : null;
+        return !!s && g.width < s.width * 0.8 && g.height < s.height * 0.85;
     }
 
     onActivated(w) {

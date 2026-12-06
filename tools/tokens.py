@@ -3,7 +3,7 @@ app read as one material."""
 
 ID = "Liquify"
 NAME = "Liquify"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 AUTHOR = "Abbas-AG"
 WEBSITE = "https://github.com/Abbas-AG/liquify-kde"
 DESCRIPTION = "Liquid glass for Plasma: frosted surfaces, soft light and springy motion, from the Liquify music player."

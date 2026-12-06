@@ -1,13 +1,16 @@
 /*
     Liquify Maximize: maximizing or restoring a window morphs it to its new
-    size (cross-fading the old contents into the new), then it settles like
-    a liquid finding its level.
+    size in one smooth, quickly settling motion, cross-fading the old
+    contents into the new.
 
     SPDX-FileCopyrightText: 2012 Martin Gräßlin <mgraesslin@kde.org> (KWin's Maximize effect, which this builds on)
     SPDX-FileCopyrightText: 2026 Abbas-AG
     SPDX-License-Identifier: GPL-3.0-or-later
 
     Transforms only: no forced blur, so a full-screen-sized morph stays cheap.
+    No settle wobble and no delayed animations: a maximized window that
+    springs past its size spills onto the next monitor, and a delayed
+    animation queued on a window throws off the timing of the morph itself.
     KWin reports `animationEnded` once per finished animation and never for a
     cancelled one, so each window counts what is still running.
 */
@@ -26,10 +29,8 @@ class LiquifyMaximize {
 
     loadConfig() {
         const speed = Math.max(0.25, Math.min(3, effect.readConfig("Speed", 1.0)));
-        this.jelly = Math.max(0, Math.min(2, effect.readConfig("Jelly", 1.0)));
         this.enabled = animationTime(100) > 0;
-        this.morphTime = Math.round(280 * speed);
-        this.settleTime = Math.round(440 * speed);
+        this.morphTime = Math.round(300 * speed);
     }
 
     manage(w) {
@@ -82,7 +83,7 @@ class LiquifyMaximize {
         w.liquifyMorph = this.started(w, animate({
             window: w,
             duration: this.morphTime,
-            curve: QEasingCurve.OutQuart,
+            curve: QEasingCurve.OutQuint,
             animations: [
                 { type: Effect.Size, from: { value1: from.width, value2: from.height }, to: { value1: to.width, value2: to.height } },
                 { type: Effect.Translation,
@@ -93,19 +94,6 @@ class LiquifyMaximize {
         if (w.liquifyFade) {
             // finish the cross-fade on the same frame as the morph
             retarget(w.liquifyFade, 1.0, this.morphTime);
-        }
-        if (this.jelly > 0) {
-            // settling: a gentle squash that rings out as the morph lands
-            const k = this.jelly;
-            this.started(w, animate({
-                window: w,
-                duration: this.settleTime,
-                delay: Math.round(this.morphTime * 0.75),
-                curve: QEasingCurve.OutElastic,
-                animations: [
-                    { type: Effect.Scale, from: { value1: 1 + 0.005 * k, value2: 1 - 0.006 * k }, to: { value1: 1, value2: 1 } },
-                ],
-            }));
         }
     }
 

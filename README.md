@@ -8,9 +8,9 @@ Liquid glass for Plasma 6: clear, vivid glass that catches light along its edges
 
 | Part | What you get |
 | --- | --- |
-| **Plasma Style** | A floating glass capsule panel, and popups and tooltips in clear, iOS-style glass: the backdrop shows through, blurred and vivid, and light catches the top and bottom edges. Glass pills behind running and focused apps, with a periwinkle indicator. Glass-pill tabs, slim sliders, bead switches. KWin darkens and saturates the backdrop under the glass just enough to keep text legible, the way Liquify's material does. |
-| **Window decoration** | An Aurorae theme drawn by KWin's native Aurorae renderer. The titlebar flows straight into the app's toolbar, with a thin lit rim along its top edge, a barely-there hairline edge and a tight, soft shadow. The buttons are glass beads that light up on the active window and show their symbol on hover. |
-| **Colour scheme** | Liquify's deep navy with its periwinkle accent, for every Qt and KDE app. |
+| **Plasma Style** | A floating glass capsule panel, and popups and tooltips in clear, iOS-style glass: the backdrop shows through, blurred and vivid, and light catches the top edge and fades down the sides. Glass pills behind running and focused apps, with an indicator in your accent colour. Glass-pill tabs, slim sliders, bead switches. Notifications and applet popups get a quiet header that never cuts across the glass. Accents follow the accent colour you pick in System Settings. KWin darkens and saturates the backdrop under the glass just enough to keep text legible, the way Liquify's material does. |
+| **Window decoration** | An Aurorae theme drawn by KWin's native Aurorae renderer. Borderless: no frame around the window, just a compact titlebar that flows straight into the app's toolbar. A one-pixel glass edge and a two-layer shadow (wide and soft, plus a tight contact shadow) set each window apart, deeper on the active one. You can still resize from just outside the edge. The buttons are glass beads that light up on the active window and show their symbol on hover. |
+| **Colour scheme** | Liquify's deep navy with its periwinkle accent, for every Qt and KDE app (or your own accent colour, if you've picked one). |
 | **Animations** | Six KWin effects (see below). |
 | **Extras** | An animated login splash, a translucent Konsole colour scheme (pick *Liquify* under Konsole → Edit Current Profile → Appearance), and a wallpaper in 16:9, 21:9 (ultrawide) and portrait sizes. |
 
@@ -20,11 +20,11 @@ Liquid glass for Plasma 6: clear, vivid glass that catches light along its edges
 
 | Effect | Motion |
 | --- | --- |
-| **Liquify Windows** | A window rises into place with a soft overshoot, a little taller than wide, then settles with a fading jelly wobble. Closing draws in a breath, then shrinks away and sinks. |
-| **Liquify Minimize** | The window pours into its task manager icon, stretching as it goes, and springs back out of it when restored. Click a task again mid-flight and the animation turns round from where it is. |
+| **Liquify Windows** | A window rises into place with a soft overshoot, a little taller than wide, then settles with a fading jelly wobble. Closing draws in a breath, then shrinks away and sinks. A window that fills the screen (a browser opening maximized) grows in without overshooting. |
+| **Liquify Minimize** | The window pours into its task manager icon, stretching as it goes, and springs back out of it when restored, landing with a little give. Maximized windows glide back without overshoot. Click a task again mid-flight and the animation turns round from where it is. |
 | **Liquify Popups** | Menus unfold from the side they were opened from (upwards from a bottom panel) with a small spring. Tooltips bloom in, and everything closes with a quick fade. |
-| **Liquify Maximize** | Maximizing morphs the window to its new size, cross-fading old contents into new, then it settles like a liquid finding its level. |
-| **Liquify Focus** | The window you switch to catches the light and gives softly, like tapping glass. It stays quiet for windows that are opening or coming back from minimized. |
+| **Liquify Maximize** | Maximizing morphs the window to its new size in one smooth, quickly settling motion, cross-fading old contents into new. |
+| **Liquify Focus** | The window you switch to catches the light and gives softly, like tapping glass. It stays quiet for windows that are opening, coming back from minimized, or maximized. |
 | **Liquify Lift** | Grab a window and it lifts off the desktop, staying fully solid. Let go and it drops back and rings like jelly. It works alongside Wobbly Windows. |
 
 Each effect has its own settings (**Speed**, and a **Jelly**, **Lift** or **Amount** strength) in *System Settings → Window Management → Desktop Effects*.
@@ -38,6 +38,8 @@ Each effect has its own settings (**Speed**, and a **Jelly**, **Lift** or **Amou
 - **Light on the GPU.** Minimize, restore and maximize move the window with transforms only: there's no forced re-blur of a large window every frame.
 - **Dragging stays solid.** A browser tab torn off into its own window, or any window being dragged, is never faded or offset.
 - **Games are left alone.** Fullscreen windows are never animated.
+- **Nothing spills onto the next monitor.** Windows that fill their screen never spring past their size, so on a multi-monitor desk a maximized window doesn't flash onto the screen beside it.
+- **No delayed animations.** In KWin 6.8 an animation queued with a delay distorts everything else running on the same window (a restore used to crawl out of its icon, then lurch to full size). Every Liquify motion starts at once and carries its spring in its own curve.
 - **The global setting still applies.** Setting *Animation speed* to *Instant* turns the effects off. Otherwise they keep their own timing (with a Speed setting each) so the springs keep their shape.
 - **Crisp at any scale.** Every slice of the Plasma Style sits on a 4 px grid, so at 125 % and 150 % scaling the panel and popups have no seams.
 
@@ -60,7 +62,7 @@ cd liquify-kde
 | Command | Does |
 | --- | --- |
 | `./install.sh` | Installs the theme into `~/.local/share` (no root). Nothing changes until you pick it in System Settings. |
-| `./install.sh --apply` | Installs it and switches your desktop to Liquify: colours, Plasma Style, window decoration, splash, frosted menus and the six effects. If you use Wobbly Windows, it also tunes them to keep up with the pointer (stiffer springs, no wobble while resizing). |
+| `./install.sh --apply` | Installs it and switches your desktop to Liquify: colours, Plasma Style, window decoration (with the window border size set to *None*), splash, frosted menus and the six effects. Run it again after updating and it reloads everything in place. If you use Wobbly Windows, it also tunes them to keep up with the pointer (stiffer springs, no wobble while resizing). |
 | `./install.sh --revert` | Puts back exactly what `--apply` changed, setting by setting. Your other settings are left alone. |
 | `./install.sh --uninstall` | Reverts, then removes the theme files. |
 
@@ -70,6 +72,7 @@ KWin only discovers new effects at login, so after the first `--apply` **log out
 
 - KDE Plasma 6 (developed and tested on Plasma 6.8 on Wayland), with KWin's Blur effect available.
 - X11 should work, but hasn't been tested.
+- The Plasma Style takes its colours from your colour scheme, so it follows your accent colour. It's made for dark schemes: `--apply` sets Liquify's.
 
 ## Building from source
 

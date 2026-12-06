@@ -1,101 +1,111 @@
 """The Liquify window decoration (Aurorae SVG theme, rendered natively by
 KWin's Aurorae v2).
 
+No frame: --apply sets KWin's border size to None, so the window is just its
+titlebar and the app (Aurorae v2 sizes side borders from that setting, not
+from the theme; at "Normal" it draws a 4 px band around every window).
+Resizing still works from just outside the edge. What defines the window is
+light and depth instead of a border: a one-pixel glass edge just outside the
+window, and a two-layer shadow (a wide ambient one and a tight contact
+shadow) that is deeper on the active window.
+
 The titlebar is the colour scheme's Header colour, so it runs straight into
-the toolbar of Breeze-styled apps; a thin specular rim lights its top edge
-like Liquify's glass. Buttons are glass beads that colour up when the window
-is active and show their glyph on hover."""
+the toolbar of Breeze-styled apps. Buttons are glass beads that colour up on
+the active window and show their glyph on hover."""
+import math
 import os
-from svg import Svg, num, hexc, rect_path
-from frames import frame, shadow_in_rect, CELLS, cell_rects, eid
-from svg import shape_in_cell
+from svg import Svg, num, hexc, rect_path, clip_poly, poly_path
+from frames import CELLS, cell_rects, eid, shadow_in_rect
 import tokens as T
 
-# layout (logical px; multiples of 4 where it matters for 125 % scaling)
-PAD_L = PAD_R = 24          # shadow reach: a tight, soft halo
-PAD_T, PAD_B = 20, 28       # shadow is 4 px lower
-SH_BLUR, SH_DY = 24, 4
+# layout (logical px). Cell edges are multiples of 4: at 125 % scaling that
+# is a whole number of device pixels, so the slices never show seams.
 RADIUS = 12
-TITLE = 32                  # edge 6 + 20 + 6
-BORDER = 1
+TITLE = 28                  # edge 5 + 18 + 5
 BTN = 16
+# shadow: (blur, dy, alpha active, alpha inactive)
+AMBIENT = (36, 12, 0.30, 0.15)
+CONTACT = (10, 3, 0.26, 0.13)
+PAD_L = PAD_R = 36          # = ambient blur
+PAD_T = 24                  # ambient blur - dy
+PAD_B = 48                  # ambient blur + dy
+EDGE_W = 0.8                # the glass edge: one device pixel at 125 %
+EDGE_A = (0.10, 0.06)       # its light, active / inactive
 
 HEADER = (28, 30, 47)
 HEADER_INACTIVE = (25, 27, 43)
-EDGE = (36, 38, 57)             # 1 px side/bottom resize edge: a barely-there hairline
-EDGE_INACTIVE = (31, 33, 50)
+BODY = (25, 27, 43)         # under the app (only shows if it is late to draw)
+
+
+def win_poly(x0, y0, x1, y1, r, seg=16):
+    """The window outline: rounded top corners, square bottom (the app's
+    contents aren't clipped, so the bottom corners stay square)."""
+    pts = [(x0, y1), (x0, y0 + r)]
+    for k in range(1, seg):
+        a = math.radians(180 + 90 * k / seg)
+        pts.append((x0 + r + r * math.cos(a), y0 + r + r * math.sin(a)))
+    pts += [(x0 + r, y0), (x1 - r, y0)]
+    for k in range(1, seg):
+        a = math.radians(270 + 90 * k / seg)
+        pts.append((x1 - r + r * math.cos(a), y0 + r + r * math.sin(a)))
+    pts += [(x1, y0 + r), (x1, y1)]
+    return pts
+
+
+def _in(poly, cell):
+    return poly_path(clip_poly(poly, cell))
 
 
 def decoration(svg: Svg, prefix, ox, oy, active, maximized=False):
     """One decoration frame: the window with its titlebar, in the middle of
     its own shadow."""
     head = HEADER if active else HEADER_INACTIVE
-    edge = EDGE if active else EDGE_INACTIVE
-    rim_a = 0.13 if active else 0.06
-    sh_a = 0.36 if active else 0.20
     if maximized:
-        # no corners, no shadow: a flat strip the height of the titlebar
+        # edge to edge: no corners, no shadow, no edge light
         L = T_ = 4
         rects = cell_rects(ox, oy, L, T_, L, T_, 16)
         for name in CELLS:
             x0, y0, x1, y1 = rects[name]
             svg.group(eid(prefix, name), x0, y0, x1 - x0, y1 - y0, f'<path d="{rect_path(x0, y0, x1, y1)}" {svg.solid(head)}/>')
         return 24 + 8, 24
-    L = PAD_L + RADIUS
-    R = PAD_R + RADIUS
+    L, R = PAD_L + RADIUS, PAD_R + RADIUS
     TT = PAD_T + TITLE
     B = PAD_B + RADIUS
     W = 2 * RADIUS + 16            # canonical window size
     H = TITLE + 16 + RADIUS
     win = (ox + PAD_L, oy + PAD_T, ox + PAD_L + W, oy + PAD_T + H)
-    caster = (win[0], win[1] + SH_DY, win[2], win[3] + SH_DY)
+    shape = win_poly(*win, RADIUS)
+    e = EDGE_W
+    ring_out = win_poly(win[0] - e, win[1] - e, win[2] + e, win[3] + e, RADIUS + e)
     rects = cell_rects(ox, oy, L, TT, R, B, 16)
     title_bottom = win[1] + TITLE
+    k = 0 if active else 1
     for name in CELLS:
         cell = rects[name]
         x0, y0, x1, y1 = cell
-        parts = [shadow_in_rect(svg, cell, caster, RADIUS, SH_BLUR, sh_a, hole=win, hole_r=RADIUS)]
-        # the window: titlebar (rounded top) over a 1 px border
-        body = _win_shape_in_cell(cell, win)
-        if body:
-            tb = (x0, y0, x1, min(y1, title_bottom))
-            if tb[3] > tb[1]:
-                d = _win_shape_in_cell(tb, win)
-                if d:
-                    parts.append(f'<path d="{d}" {svg.solid(head)}/>')
-            lower = (x0, max(y0, title_bottom), x1, y1)
-            if lower[3] > lower[1]:
-                d = _win_shape_in_cell(lower, win)
-                if d:
-                    parts.append(f'<path d="{d}" {svg.solid(edge)}/>')
-            # specular rim along the top and down the titlebar's sides
-            if name.startswith("top"):
-                inner = (win[0] + 1, win[1] + 1, win[2] - 1, win[3] + 50)
-                outer_d = _win_shape_in_cell((x0, y0, x1, min(y1, title_bottom)), win)
-                inner_d = shape_in_cell((x0, y0, x1, min(y1, title_bottom)), inner, RADIUS - 1)
-                parts.append(f'<path d="{outer_d} {inner_d}" fill-rule="evenodd" {svg.solid(T.WHITE, rim_a)}/>')
+        parts = []
+        for blur, dy, a_on, a_off in (AMBIENT, CONTACT):
+            caster = (win[0], win[1] + dy, win[2], win[3] + dy)
+            parts.append(shadow_in_rect(svg, cell, caster, RADIUS, blur, (a_on, a_off)[k], hole_poly=ring_out))
+        # the glass edge: a hairline of light just outside the window
+        ro, ri = _in(ring_out, cell), _in(shape, cell)
+        if ro:
+            parts.append(f'<path d="{ro} {ri}" fill-rule="evenodd" {svg.solid(T.WHITE, EDGE_A[k])}/>')
+        # the window: titlebar over the body (the app covers the body)
+        tb = (x0, y0, x1, min(y1, title_bottom))
+        if tb[3] > tb[1]:
+            d = _in(shape, tb)
+            if d:
+                parts.append(f'<path d="{d}" {svg.solid(head)}/>')
+                # a soft gloss falling from the top edge
+                parts.append(f'<path d="{d}" {svg.lin_user(0, win[1], 0, title_bottom, [(0, T.WHITE, 0.05 if active else 0.025), (1, T.WHITE, 0)])}/>')
+        low = (x0, max(y0, title_bottom), x1, y1)
+        if low[3] > low[1]:
+            d = _in(shape, low)
+            if d:
+                parts.append(f'<path d="{d}" {svg.solid(BODY)}/>')
         svg.group(eid(prefix, name), x0, y0, x1 - x0, y1 - y0, "".join(parts))
     return L + 16 + R, TT + 16 + B
-
-
-def _win_shape_in_cell(cell, win):
-    """Window shape: rounded top corners, square bottom corners."""
-    x0, y0, x1, y1 = win
-    cx0, cy0, cx1, cy1 = cell
-    # split the window into its top band (rounded) and the rest (square)
-    out = []
-    top = shape_in_cell(cell, (x0, y0, x1, y0 + 2 * RADIUS + 4), RADIUS) if cy0 < y0 + RADIUS else ""
-    if top:
-        # keep only the part above y0 + RADIUS from the rounded shape
-        band = (cx0, cy0, cx1, min(cy1, y0 + RADIUS))
-        top = shape_in_cell(band, (x0, y0, x1, y0 + 2 * RADIUS + 4), RADIUS) if band[3] > band[1] else ""
-        if top:
-            out.append(top)
-    ry0 = max(cy0, y0 + RADIUS, y0)
-    rect = (max(cx0, x0), ry0, min(cx1, x1), min(cy1, y1))
-    if rect[2] > rect[0] and rect[3] > rect[1]:
-        out.append(rect_path(*rect))
-    return " ".join(out)
 
 
 # ---------------------------------------------------------------- buttons
@@ -112,10 +122,10 @@ BEADS = {
 }
 
 GLYPHS = {
-    "close": "M5.4,5.4 L10.6,10.6 M10.6,5.4 L5.4,10.6",
-    "minimize": "M5,8 H11",
-    "maximize": "M5.6,10.4 V6.6 A1,1 0 0 1 6.6,5.6 H10.4 M10.4,5.6 L5.6,10.4",
-    "restore": "M5.2,8 H10.8",
+    "close": "M5.9,5.9 L10.1,10.1 M10.1,5.9 L5.9,10.1",
+    "minimize": "M5.4,8 H10.6",
+    "maximize": "M5.9,10.1 V7.2 M5.9,10.1 H8.8 M10.1,5.9 V8.8 M10.1,5.9 H7.2",
+    "restore": "M5.4,8 H10.6",
     "alldesktops": "M8,5 V11 M5,8 H11",
     "keepabove": "M5.2,9.6 L8,6.6 L10.8,9.6",
     "keepbelow": "M5.2,6.6 L8,9.6 L10.8,6.6",
@@ -124,34 +134,51 @@ GLYPHS = {
 }
 
 
+def _mix(a, b, t):
+    return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+
+
 def button(name):
-    """A bead: coloured glass with a highlight; the glyph shows on hover."""
+    """A bead: coloured glass, lit from above, with a fine darker rim; the
+    glyph shows on hover. On an inactive window the beads go quiet (clear
+    glass) until the pointer comes near."""
     s = Svg()
     col = BEADS[name]
     x = 0
+    GLASS_ON = None   # marker: coloured bead
     states = (
-        ("active", col, 0.92, False, 1.0),
-        ("hover", col, 1.0, True, 1.0),
-        ("pressed", tuple(v * 0.78 for v in col), 1.0, True, 0.96),
-        ("inactive", (255, 255, 255), 0.16, False, 1.0),
-        ("hover-inactive", col, 0.9, True, 1.0),
-        ("pressed-inactive", tuple(v * 0.78 for v in col), 1.0, True, 0.96),
-        ("deactivated", (255, 255, 255), 0.10, False, 1.0),
-        ("deactivated-inactive", (255, 255, 255), 0.07, False, 1.0),
+        # state, colour (None = clear glass), brightness, glyph
+        ("active", col, 1.0, False),
+        ("hover", col, 1.08, True),
+        ("pressed", col, 0.80, True),
+        ("inactive", None, 0.14, False),
+        ("hover-inactive", col, 1.0, True),
+        ("pressed-inactive", col, 0.80, True),
+        ("deactivated", None, 0.08, False),
+        ("deactivated-inactive", None, 0.06, False),
     )
-    for state, c, a, glyph, k in states:
-        cx = cy = BTN / 2
-        r = 6.5 * k
-        body = [f'<circle cx="{num(x + cx)}" cy="{num(cy)}" r="{num(r)}" {s.solid(c, a)}/>']
-        # glass: a soft top highlight and a darker lower rim
-        body.append(f'<ellipse cx="{num(x + cx)}" cy="{num(cy - r * 0.42)}" rx="{num(r * 0.62)}" ry="{num(r * 0.36)}" '
-                    f'{s.vgrad([(0, T.WHITE, 0.42 if a > 0.5 else 0.10), (1, T.WHITE, 0.0)])}/>')
-        body.append(f'<circle cx="{num(x + cx)}" cy="{num(cy)}" r="{num(r - 0.4)}" fill="none" stroke="#000000" stroke-opacity="{num(0.22 if a > 0.5 else 0.10)}" stroke-width="0.8"/>')
+    r = 6.0
+    for state, c, k, glyph in states:
+        cx, cy = x + BTN / 2, BTN / 2
+        body = []
+        if c is None:
+            body.append(f'<circle cx="{num(cx)}" cy="{num(cy)}" r="{num(r)}" {s.solid(T.WHITE, k)}/>')
+            body.append(f'<circle cx="{num(cx)}" cy="{num(cy)}" r="{num(r - 0.3)}" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="0.6"/>')
+        else:
+            base = tuple(min(255, v * k) for v in c)
+            top = _mix(base, T.WHITE, 0.22)
+            low = tuple(v * 0.9 for v in base)
+            body.append(f'<circle cx="{num(cx)}" cy="{num(cy)}" r="{num(r)}" '
+                        f'{s.lin_user(0, cy - r, 0, cy + r, [(0, top, 1), (1, low, 1)])}/>')
+            # specular: a small soft highlight near the top
+            body.append(f'<ellipse cx="{num(cx)}" cy="{num(cy - r * 0.48)}" rx="{num(r * 0.56)}" ry="{num(r * 0.32)}" '
+                        f'{s.lin_user(0, cy - r * 0.8, 0, cy - r * 0.16, [(0, T.WHITE, 0.38), (1, T.WHITE, 0)])}/>')
+            # a fine darker rim so the bead reads on any titlebar
+            body.append(f'<circle cx="{num(cx)}" cy="{num(cy)}" r="{num(r - 0.3)}" fill="none" stroke="#000000" stroke-opacity="0.2" stroke-width="0.6"/>')
         if glyph:
-            g = GLYPHS[name]
-            # glyph coordinates are in a 16 px box
-            gd = _shift_path(g, x)
-            body.append(f'<path d="{gd}" fill="none" stroke="#1a0a10" stroke-opacity="0.72" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>')
+            gd = _shift_path(GLYPHS[name], x)
+            body.append(f'<path d="{gd}" fill="none" stroke="#24090f" stroke-opacity="0.68" stroke-width="1.3" '
+                        f'stroke-linecap="round" stroke-linejoin="round"/>')
         s.group(f"{state}-center", x, 0, BTN, BTN, "".join(body))
         x += BTN + 8
     return s
@@ -205,37 +232,38 @@ UseTextShadow=false
 LeftButtons=XIA
 RightButtons=
 Shadow=true
-Animation=160
+Animation=140
+ButtonGroupHover=true
 
 [Layout]
-BorderLeft={BORDER}
-BorderRight={BORDER}
-BorderBottom={BORDER}
-TitleEdgeTop=6
-TitleEdgeBottom=6
-TitleEdgeLeft=12
-TitleEdgeRight=12
+BorderLeft=0
+BorderRight=0
+BorderBottom=0
+TitleEdgeTop=5
+TitleEdgeBottom=5
+TitleEdgeLeft=10
+TitleEdgeRight=10
 TitleBorderLeft=12
 TitleBorderRight=12
-TitleHeight=20
+TitleHeight=18
 ButtonWidth={BTN}
 ButtonHeight={BTN}
-ButtonSpacing=6
-ButtonMarginTop=2
+ButtonSpacing=4
+ButtonMarginTop=1
 ExplicitButtonSpacer=8
 PaddingTop={PAD_T}
 PaddingBottom={PAD_B}
 PaddingLeft={PAD_L}
 PaddingRight={PAD_R}
-TitleEdgeTopMaximized=6
-TitleEdgeBottomMaximized=6
-TitleEdgeLeftMaximized=12
-TitleEdgeRightMaximized=12
+TitleEdgeTopMaximized=5
+TitleEdgeBottomMaximized=5
+TitleEdgeLeftMaximized=10
+TitleEdgeRightMaximized=10
 """)
     with open(os.path.join(dest, "metadata.desktop"), "w") as f:
         f.write(f"""[Desktop Entry]
 Name={T.NAME}
-Comment=Glass titlebar with bead buttons, from the Liquify music player
+Comment=Borderless glass windows with bead buttons, from the Liquify music player
 X-KDE-PluginInfo-Author={T.AUTHOR}
 X-KDE-PluginInfo-Name={T.ID}
 X-KDE-PluginInfo-Version={T.VERSION}

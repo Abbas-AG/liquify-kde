@@ -92,6 +92,8 @@ ResizeWobble=false
 [org.kde.kdecoration2]
 library=org.kde.kwin.aurorae.v2
 theme=__aurorae__svg__Liquify
+BorderSize=None
+BorderSizeAuto=false
 EOF
 [ -e /usr/lib/qt6/plugins/org.kde.kdecoration3/org.kde.kwin.aurorae.v2.so ] || \
   sed -i 's/org.kde.kwin.aurorae.v2/org.kde.kwin.aurorae/' "$C/kwinrc"
@@ -118,7 +120,8 @@ wait
 EOF
 chmod +x "$TMP/session.sh"
 
-export XDG_CONFIG_HOME="$C" XDG_DATA_HOME="$D" XDG_CACHE_HOME="$TMP/cache"
+mkdir -p "$TMP/state"
+export XDG_CONFIG_HOME="$C" XDG_DATA_HOME="$D" XDG_CACHE_HOME="$TMP/cache" XDG_STATE_HOME="$TMP/state"
 export KDE_FULL_SESSION=true XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 QT_QPA_PLATFORM=wayland
 if [ -n "$CHECK" ]; then
   # short path: Wayland socket paths are limited to 108 bytes

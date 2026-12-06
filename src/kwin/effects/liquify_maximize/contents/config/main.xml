@@ -7,8 +7,5 @@
         <entry name="Speed" type="Double">
             <default>1.0</default>
         </entry>
-        <entry name="Jelly" type="Double">
-            <default>1.0</default>
-        </entry>
     </group>
 </kcfg>

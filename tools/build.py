@@ -15,6 +15,10 @@ from frames import frame, mask, shadow, hints, CELLS
 import tokens as T
 import aurorae
 
+# the accent is painted through Plasma's colour-scheme class, so panels,
+# popups and controls follow the accent colour chosen in System Settings
+PLASMA_SCHEME = {tuple(T.ACCENT): "ColorScheme-Highlight"}
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
 PLASMA = os.path.join(SRC, "plasma", "desktoptheme", T.ID)
@@ -161,19 +165,31 @@ def lineedit():
 
 
 def plasmoidheading():
+    """The strip at the top (and bottom) of applet popups and notifications.
+    No hard rule across the glass: a faint hairline that fades out before it
+    reaches the rounded sides. Notifications draw their timeout bar right
+    over the header's bottom edge, so that line stays very quiet."""
     s = Svg()
-    b = 8
+    F, b, C = 24, 8, 16     # fade length at each end, border, centre
+    a = 0.07
+
     def line(edge):
         def f(svg, name, cell):
             x0, y0, x1, y1 = cell
-            if edge == "bottom" and name.startswith("bottom"):
-                return f'<path d="{rect_path(x0, y1 - 1, x1, y1)}" {svg.solid(T.WHITE, 0.08)}/>'
-            if edge == "top" and name.startswith("top"):
-                return f'<path d="{rect_path(x0, y0, x1, y0 + 1)}" {svg.solid(T.WHITE, 0.08)}/>'
-            return ""
+            if not name.startswith(edge):
+                return ""
+            ys = (y1 - 1, y1) if edge == "bottom" else (y0, y0 + 1)
+            d = rect_path(x0, ys[0], x1, ys[1])
+            if name.endswith("left"):
+                paint = svg.lin_user(x0, 0, x1, 0, [(0, T.WHITE, 0), (1, T.WHITE, a)])
+            elif name.endswith("right"):
+                paint = svg.lin_user(x0, 0, x1, 0, [(0, T.WHITE, a), (1, T.WHITE, 0)])
+            else:
+                paint = svg.solid(T.WHITE, a)
+            return f'<path d="{d}" {paint}/>'
         return f
-    w, h = frame(s, "header", 0, 0, b, b, C=16, r=0, extra=line("bottom"))
-    frame(s, "footer", w + 16, 0, b, b, C=16, r=0, extra=line("top"))
+    w, h = frame(s, "header", 0, 0, F, b, F, b, C=C, r=0, extra=line("bottom"))
+    frame(s, "footer", w + 16, 0, F, b, F, b, C=C, r=0, extra=line("top"))
     hints(s, "", 2 * w + 40, 0, (8, 8, 8, 8))
     s.hint("hint-stretch-borders", 2 * w + 60, 0, 2, 2)
     out("widgets/plasmoidheading.svg", s)
@@ -233,7 +249,7 @@ def switch():
     x += th + 6
     cx = x + th / 2
     s.group("handle-focus", x, 0, th, th,
-            f'<circle cx="{num(cx)}" cy="{num(th / 2)}" r="{num(th / 2 - 0.75)}" fill="none" stroke="{hexc(T.ACCENT)}" stroke-width="1.5"/>')
+            f'<circle cx="{num(cx)}" cy="{num(th / 2)}" r="{num(th / 2 - 0.75)}" {s.stroke(T.ACCENT, 1.0, 1.5)}/>')
     s.hint("hint-stretch-borders", x + th + 10, 0, 2, 2)
     out("widgets/switch.svg", s)
 
@@ -253,7 +269,7 @@ def slider():
             body = (f'<circle cx="{num(cx)}" cy="{num(cy)}" r="{num(rr)}" {s.solid(T.KNOB)}/>'
                     f'<circle cx="{num(cx)}" cy="{num(cy)}" r="{num(rr - 0.5)}" fill="none" stroke="#ffffff" stroke-width="1"/>')
             if ring:
-                body = f'<circle cx="{num(cx)}" cy="{num(cy)}" r="{num(hs / 2 - 0.75)}" fill="none" stroke="{hexc(ring)}" stroke-width="1.5"/>'
+                body = f'<circle cx="{num(cx)}" cy="{num(cy)}" r="{num(hs / 2 - 0.75)}" {s.stroke(ring, 1.0, 1.5)}/>'
             s.group(f"{orient}-slider-{name}", x, 0, hs, hs, body)
             x += hs + 6
         cx, cy = x + hs / 2, hs / 2 + 1
@@ -302,8 +318,9 @@ def plasma_meta():
                 "[BlurBehindEffect]\nenabled=true\n\n"
                 # the backdrop under glass: darker and more vivid, like Liquify's material
                 f"[ContrastEffect]\nenabled=true\ncontrast={T.CONTRAST[0]}\nintensity={T.CONTRAST[1]}\nsaturation={T.CONTRAST[2]}\n")
-    with open(os.path.join(PLASMA, "colors"), "w") as f:
-        f.write(T.color_scheme(for_plasma=True))
+    # No `colors` file on purpose: a Plasma Style that ships one ignores the
+    # accent colour. --apply sets the Liquify colour scheme system-wide, so
+    # Plasma gets the same palette, plus whatever accent you pick.
 
 
 def color_scheme():
@@ -316,6 +333,8 @@ def color_scheme():
 def main():
     if os.path.isdir(PLASMA):
         shutil.rmtree(PLASMA)
+    from svg import Svg as _Svg
+    _Svg.SCHEME = PLASMA_SCHEME
     plasma_meta()
     plasma_surfaces()
     tasks()
@@ -328,6 +347,7 @@ def main():
     slider()
     scrollbar()
     color_scheme()
+    _Svg.SCHEME = {}          # the window decoration keeps its own fixed colours
     aurorae.build(os.path.join(SRC, "aurorae", "themes", T.ID))
     print("built", os.path.relpath(SRC, ROOT))
 

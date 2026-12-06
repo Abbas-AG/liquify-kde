@@ -24,8 +24,30 @@ class Svg:
         self._ids = {}
 
     # ------------------------------------------------------------ paints
+    # Colours listed here are painted through Plasma's colour-scheme classes,
+    # so KSvg recolours them live: the accent follows System Settings.
+    SCHEME = {}
+
+    def _scheme_class(self, color):
+        cls = Svg.SCHEME.get(tuple(color[:3]))
+        if cls:
+            self.classes = getattr(self, "classes", {})
+            self.classes[cls] = color
+        return cls
+
     def solid(self, color, alpha=1.0):
-        return f'fill="{hexc(color)}" fill-opacity="{num(alpha)}"' if alpha < 1 else f'fill="{hexc(color)}"'
+        cls = self._scheme_class(color)
+        op = f' fill-opacity="{num(alpha)}"' if alpha < 1 else ""
+        if cls:
+            return f'class="{cls}" fill="currentColor"{op}'
+        return f'fill="{hexc(color)}"{op}'
+
+    def stroke(self, color, alpha=1.0, width=1.0):
+        """stroke attributes (fill none), recoloured like solid()"""
+        cls = self._scheme_class(color)
+        op = f' stroke-opacity="{num(alpha)}"' if alpha < 1 else ""
+        paint = f'class="{cls}" stroke="currentColor"' if cls else f'stroke="{hexc(color)}"'
+        return f'fill="none" {paint}{op} stroke-width="{num(width)}"'
 
     def _grad(self, kind, attrs, stops):
         key = (kind, attrs, tuple(stops))
@@ -78,10 +100,15 @@ class Svg:
         if not any('id="hint-stretch-borders"' in b for b in self.body):
             self.hint("hint-stretch-borders", self.w + 4, 0, 2, 2)
         w, h = math.ceil(self.w + 2), math.ceil(self.h + 2)
+        style = ""
+        if getattr(self, "classes", None):
+            # KSvg swaps this stylesheet for the current colour scheme's
+            rules = " ".join(f".{c} {{ color:{hexc(v)}; }}" for c, v in sorted(self.classes.items()))
+            style = f'<style type="text/css" id="current-color-scheme">{rules}</style>\n'
         return (f'<?xml version="1.0" encoding="UTF-8"?>\n'
                 f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
                 f'width="{w}" height="{h}" viewBox="0 0 {w} {h}" version="1.1">\n'
-                f'<defs>{"".join(self.defs)}</defs>\n' + "\n".join(self.body) + "\n</svg>\n")
+                + style + f'<defs>{"".join(self.defs)}</defs>\n' + "\n".join(self.body) + "\n</svg>\n")
 
     def save(self, path):
         with open(path, "w") as f:
